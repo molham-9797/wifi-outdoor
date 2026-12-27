@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "فني wifi outdoor — التوجيه الميداني",
+  "short_name": "WOS Field",
+  "description": "تطبيق فني ميداني مستقل يعمل بدون إنترنت لتوجيه الهوائيات بالكاميرا والبوصلة وGPS.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1419",
+  "theme_color": "#0b3547",
+  "icons": [
+    { "src": "./pwa-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./pwa-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./pwa-maskable-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,1133 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>فني wifi outdoor — التوجيه الميداني</title>
+  <meta name="description" content="تطبيق فني ميداني مستقل لتوجيه الهوائيات بالكاميرا والبوصلة وGPS بدون اتصال بسيرفر الإدارة." />
+  <meta name="theme-color" content="#0b3547" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="WOS Field" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="./pwa-192x192.png" />
+  <style>
+    :root {
+      --bg: #0b1419;
+      --surf: #112029;
+      --surf2: #172b37;
+      --line: #254050;
+      --ink: #eaf2f6;
+      --mut: #94adb9;
+      --pri: #38a8cf;
+      --pri-ink: #04212c;
+      --head: #0b3547;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+    html.light {
+      --bg: #e9eef1;
+      --surf: #ffffff;
+      --surf2: #f2f6f8;
+      --line: #cfdbe2;
+      --ink: #13222d;
+      --mut: #586a77;
+      --pri: #0d5c7a;
+      --pri-ink: #ffffff;
+      --head: #0b3547;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    body { padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+    .num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
+    header {
+      position: sticky; top: 0; z-index: 30;
+      background: var(--head); color: #fff;
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+      background: linear-gradient(135deg, #0d5c7a, #38a8cf);
+      display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #fff;
+      border: 1px solid rgba(255,255,255,0.22);
+    }
+    .brand-title { font-weight: 800; font-size: 14px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-sub { font-size: 10.5px; color: rgba(255,255,255,0.72); white-space: nowrap; }
+    .hdr-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .icon-btn {
+      background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 9px; padding: 6px 9px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .icon-btn:active { transform: scale(0.96); }
+    .install-banner {
+      margin: 10px 12px 0; padding: 10px 12px; border-radius: 14px;
+      background: linear-gradient(135deg, rgba(13,92,122,0.92), rgba(56,168,207,0.88));
+      color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.22);
+    }
+    .install-banner.hidden { display: none; }
+    .install-banner button {
+      background: #fff; color: #0b3547; border: 0; border-radius: 999px;
+      padding: 7px 14px; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap;
+    }
+    .offline-pill {
+      display: none; margin: 10px 12px 0; padding: 6px 10px; border-radius: 10px;
+      background: rgba(245,158,11,0.16); border: 1px solid rgba(245,158,11,0.45);
+      color: #fbbf24; font-size: 11.5px; font-weight: 700; text-align: center;
+    }
+    .offline-pill.show { display: block; }
+    main { max-width: 720px; margin: 0 auto; padding: 12px; }
+    .tab-panel { display: none; flex-direction: column; gap: 12px; }
+    .tab-panel.active { display: flex; }
+    .card {
+      background: var(--surf); border: 1px solid var(--line); border-radius: 16px;
+      padding: 13px; box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+    .card-title { font-size: 13px; font-weight: 800; margin: 0 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .viewport {
+      position: relative; width: 100%; height: 340px; border-radius: 16px; overflow: hidden;
+      background: #050b0f; border: 1px solid var(--line);
+    }
+    .viewport video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .viewport.radar-mode video { display: none; }
+    .overlay {
+      position: absolute; inset: 0; pointer-events: none;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .reticle {
+      width: 68px; height: 68px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.65);
+      position: relative; transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .reticle::before, .reticle::after {
+      content: ""; position: absolute; background: rgba(255,255,255,0.55);
+    }
+    .reticle::before { width: 2px; height: 18px; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+    .reticle::after { height: 2px; width: 18px; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+    .reticle.locked { border-color: var(--ok); box-shadow: 0 0 22px rgba(16,185,129,0.75), inset 0 0 14px rgba(16,185,129,0.3); }
+    .target-dot {
+      position: absolute; width: 26px; height: 26px; border-radius: 50%;
+      background: rgba(56,168,207,0.92); border: 2.5px solid #fff;
+      box-shadow: 0 0 16px rgba(56,168,207,0.85);
+      transform: translate(-50%, -50%); left: 50%; top: 50%;
+      display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: #04212c;
+    }
+    .target-dot.locked { background: var(--ok); box-shadow: 0 0 20px rgba(16,185,129,0.9); color: #fff; }
+    .hud-top {
+      position: absolute; top: 8px; left: 8px; right: 8px;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; pointer-events: none;
+    }
+    .hud-chip {
+      background: rgba(5,14,20,0.78); color: #fff; border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 10px; padding: 5px 8px; font-size: 11px; font-weight: 700;
+    }
+    .hud-chip.ok { background: rgba(16,185,129,0.92); border-color: rgba(255,255,255,0.45); color: #fff; }
+    .hud-bottom {
+      position: absolute; bottom: 8px; left: 8px; right: 8px;
+      display: flex; justify-content: center; gap: 8px; pointer-events: none;
+    }
+    .guide-arrow {
+      background: rgba(5,14,20,0.82); color: #7dd3ee; border: 1px solid rgba(56,168,207,0.45);
+      border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 800;
+    }
+    .guide-arrow.locked { background: rgba(16,185,129,0.92); color: #fff; border-color: #fff; }
+    .radar-wrap { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: radial-gradient(circle, #0e2532 0%, #050d12 72%); }
+    .viewport.radar-mode .radar-wrap { display: flex; }
+    .radar-ring {
+      width: 224px; height: 224px; border-radius: 50%; border: 2px solid rgba(56,168,207,0.45);
+      position: relative; box-shadow: inset 0 0 36px rgba(56,168,207,0.14);
+    }
+    .radar-ring::before {
+      content: ""; position: absolute; inset: 34px; border-radius: 50%; border: 1px dashed rgba(255,255,255,0.2);
+    }
+    .radar-cardinal { position: absolute; font-size: 11px; font-weight: 800; color: #9ec4d4; }
+    .radar-cardinal.n { top: 6px; left: 50%; transform: translateX(-50%); color: #5bbfe0; }
+    .radar-cardinal.s { bottom: 6px; left: 50%; transform: translateX(-50%); }
+    .radar-cardinal.e { right: 8px; top: 50%; transform: translateY(-50%); }
+    .radar-cardinal.w { left: 8px; top: 50%; transform: translateY(-50%); }
+    .needle {
+      position: absolute; left: 50%; top: 50%; width: 4px; height: 92px; margin-left: -2px; margin-top: -92px;
+      border-radius: 4px; transform-origin: 50% 100%;
+    }
+    .needle.target { background: linear-gradient(to top, rgba(56,168,207,0.1), #38a8cf); }
+    .needle.phone { width: 3px; height: 82px; margin-left: -1.5px; margin-top: -82px; background: linear-gradient(to top, rgba(16,185,129,0.1), #10b981); }
+    .grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    @media (min-width: 480px) { .grid-4 { grid-template-columns: repeat(4, 1fr); } }
+    .kpi {
+      background: var(--surf2); border: 1px solid var(--line); border-radius: 12px;
+      padding: 9px 10px; text-align: center;
+    }
+    .kpi-lbl { font-size: 10.5px; color: var(--mut); }
+    .kpi-val { font-size: 18px; font-weight: 800; margin-top: 2px; color: var(--ink); }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 7px; }
+    .btn {
+      flex: 1 1 auto; min-height: 39px; border-radius: 11px; padding: 8px 12px;
+      font-size: 12px; font-weight: 700; cursor: pointer; border: 1px solid var(--line);
+      background: var(--surf2); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      text-decoration: none;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn.primary { background: var(--pri); color: var(--pri-ink); border-color: transparent; }
+    .btn.ok { background: var(--ok); color: #fff; border-color: transparent; }
+    .btn.danger { background: rgba(239,68,68,0.14); color: #f87171; border-color: rgba(239,68,68,0.4); }
+    .btn.active-toggle { background: rgba(56,168,207,0.22); border-color: var(--pri); color: var(--pri); }
+    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 9px; }
+    .field label { font-size: 11px; font-weight: 700; color: var(--mut); }
+    .field input, .field textarea, .field select {
+      width: 100%; border-radius: 10px; border: 1px solid var(--line); background: var(--surf2);
+      color: var(--ink); padding: 9px 10px; font-size: 13px; outline: none;
+    }
+    .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--pri); }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .slider-row { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: var(--mut); }
+    .slider-row input[type="range"] { width: 100%; accent-color: var(--pri); }
+    .job-item {
+      border: 1px solid var(--line); background: var(--surf2); border-radius: 13px; padding: 11px;
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    .job-item.done { border-color: rgba(16,185,129,0.5); }
+    .job-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .job-name { font-weight: 800; font-size: 13.5px; }
+    .job-meta { font-size: 11px; color: var(--mut); }
+    .badge {
+      font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+      background: rgba(56,168,207,0.18); color: #7dd3ee;
+    }
+    .badge.ok { background: rgba(16,185,129,0.2); color: #34d399; }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+      background: var(--surf); border-top: 1px solid var(--line);
+      padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    }
+    .nav-btn {
+      border: 0; background: transparent; color: var(--mut); border-radius: 11px;
+      padding: 7px 4px; font-size: 11px; font-weight: 700; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+    }
+    .nav-btn.active { background: rgba(56,168,207,0.16); color: var(--pri); }
+    .nav-btn svg { width: 19px; height: 19px; }
+    .toast {
+      position: fixed; top: 68px; left: 50%; transform: translateX(-50%); z-index: 60;
+      background: #0b3547; color: #fff; border: 1px solid #38a8cf;
+      border-radius: 999px; padding: 8px 16px; font-size: 12px; font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35); opacity: 0; pointer-events: none; transition: opacity 0.2s;
+      max-width: 92vw; text-align: center;
+    }
+    .toast.show { opacity: 1; }
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,0.62);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 360px; background: var(--surf); border: 1px solid var(--line);
+      border-radius: 18px; padding: 16px; box-shadow: 0 18px 48px rgba(0,0,0,0.45);
+    }
+    .modal h3 { margin: 0 0 8px; font-size: 15px; }
+    .modal p { margin: 0 0 14px; font-size: 12.5px; color: var(--mut); }
+    .footer-brand { text-align: center; font-size: 11px; color: var(--mut); margin-top: 8px; }
+    .empty { text-align: center; padding: 20px 10px; color: var(--mut); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">WOS</div>
+      <div style="min-width:0">
+        <div class="brand-title" data-i18n="appTitle">فني wifi outdoor</div>
+        <div class="brand-sub" data-i18n="appSub">التوجيه الميداني المستقل • المهندس ملهم زيتون</div>
+      </div>
+    </div>
+    <div class="hdr-actions">
+      <button type="button" class="icon-btn" id="btnTheme" title="Theme">◐</button>
+      <button type="button" class="icon-btn" id="btnLang">EN</button>
+    </div>
+  </header>
+
+  <div id="offlineBar" class="offline-pill" data-i18n="offlineMsg">وضع بدون إنترنت — التطبيق يعمل محلياً بالكامل من ذاكرة الجهاز.</div>
+
+  <div id="installBanner" class="install-banner hidden">
+    <div style="font-size:12px;font-weight:700" data-i18n="installTxt">ثبّت تطبيق الفني على الأندرويد ليعمل بدون إنترنت</div>
+    <button type="button" id="btnInstall" data-i18n="installBtn">تثبيت</button>
+  </div>
+
+  <main>
+    <!-- TAB 1: AR AIMING -->
+    <section id="tab-aim" class="tab-panel active">
+      <div class="card" style="padding:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+          <div>
+            <div style="font-size:11px;color:var(--mut)" data-i18n="targetTower">البرج الهدف (B)</div>
+            <div id="lblTarget" style="font-weight:800;font-size:14px">—</div>
+          </div>
+          <div style="text-align:end">
+            <div style="font-size:11px;color:var(--mut)" data-i18n="originTower">نقطة الوقوف / البرج (A)</div>
+            <div id="lblOrigin" style="font-weight:700;font-size:12px">GPS</div>
+          </div>
+        </div>
+
+        <div id="viewport" class="viewport radar-mode">
+          <video id="camVideo" autoplay playsinline muted></video>
+          <div class="radar-wrap">
+            <div class="radar-ring" id="radarRing">
+              <span class="radar-cardinal n">N</span>
+              <span class="radar-cardinal s">S</span>
+              <span class="radar-cardinal e">E</span>
+              <span class="radar-cardinal w">W</span>
+              <div class="needle target" id="needleTarget"></div>
+              <div class="needle phone" id="needlePhone"></div>
+            </div>
+          </div>
+          <div class="overlay">
+            <div class="reticle" id="reticle"></div>
+            <div class="target-dot" id="targetDot">B</div>
+          </div>
+          <div class="hud-top">
+            <div class="hud-chip num" id="hudHeading">HDG 0.0° | TILT 0.0°</div>
+            <div class="hud-chip" id="hudLock">WAITING</div>
+          </div>
+          <div class="hud-bottom">
+            <div class="guide-arrow" id="guideArrow">—</div>
+          </div>
+        </div>
+
+        <div class="grid-4" style="margin-top:10px">
+          <div class="kpi"><div class="kpi-lbl" data-i18n="distLbl">المسافة</div><div class="kpi-val num" id="kpiDist">—</div></div>
+          <div class="kpi"><div class="kpi-lbl" data-i18n="magLbl">اتجاه مغناطيسي</div><div class="kpi-val num" id="kpiMag">—</div></div>
+          <div class="kpi"><div class="kpi-lbl" data-i18n="trueLbl">اتجاه جغرافي</div><div class="kpi-val num" id="kpiTrue">—</div></div>
+          <div class="kpi"><div class="kpi-lbl" data-i18n="tiltLbl">الميلان Tilt</div><div class="kpi-val num" id="kpiTilt">—</div></div>
+        </div>
+
+        <div class="btn-row" style="margin-top:10px">
+          <button type="button" class="btn primary" id="btnSensors" data-i18n="sensorsBtn">تفعيل البوصلة</button>
+          <button type="button" class="btn" id="btnCamera" data-i18n="camBtn">تشغيل الكاميرا</button>
+          <button type="button" class="btn" id="btnGps" data-i18n="gpsBtn">GPS موقعي</button>
+          <button type="button" class="btn" id="btnAudio" data-i18n="audioBtn">صوت القفل</button>
+          <button type="button" class="btn" id="btnSwap" data-i18n="swapBtn">تبديل A/B</button>
+        </div>
+        <div id="gpsStatus" class="job-meta num" style="margin-top:7px;text-align:center"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span data-i18n="calTitle">معايرة يدوية سريعة (إذا غاب الحساس)</span></div>
+        <div class="slider-row">
+          <div style="display:flex;justify-content:space-between"><span data-i18n="hdgSlider">اتجاه الجوال</span><span class="num" id="lblHdgSlider">0°</span></div>
+          <input type="range" id="rngHeading" min="0" max="359" step="0.5" value="0" />
+        </div>
+        <div class="slider-row" style="margin-top:6px">
+          <div style="display:flex;justify-content:space-between"><span data-i18n="pitchSlider">زاوية الميلان</span><span class="num" id="lblPitchSlider">0°</span></div>
+          <input type="range" id="rngPitch" min="-30" max="30" step="0.5" value="0" />
+        </div>
+        <div class="row-2" style="margin-top:9px">
+          <div class="field" style="margin:0"><label data-i18n="declLbl">الانحراف المغناطيسي (°)</label><input type="number" step="0.1" id="inpDecl" value="5.2" /></div>
+          <div class="field" style="margin:0"><label data-i18n="rssiLbl">إشارة القياس (RSSI dBm)</label><input type="number" id="inpRssi" placeholder="-58" /></div>
+        </div>
+        <div class="field" style="margin-top:8px"><label data-i18n="noteLbl">ملاحظة الفني</label><input type="text" id="inpFieldNote" placeholder="تم التثبيت وتوجيه الطبق بدقة..." /></div>
+        <div class="btn-row">
+          <button type="button" class="btn ok" id="btnCompleteJob" data-i18n="doneBtn">حفظ وإنجاز المهمة</button>
+          <a class="btn" id="btnReportWa" href="#" target="_blank" rel="noopener noreferrer" data-i18n="reportWaBtn">تقرير واتساب للمهندس</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: JOBS & PASTE COORDINATES -->
+    <section id="tab-jobs" class="tab-panel">
+      <div class="card">
+        <div class="card-title"><span data-i18n="pasteTitle">استيراد رابط أو إحداثيات من المهندس</span></div>
+        <div class="field">
+          <label data-i18n="pasteLbl">الصق رابط التوجيه (?aim=1...) أو رسالة واتساب أو إحداثيات (33.5138, 36.2765)</label>
+          <textarea id="inpPaste" rows="2" dir="ltr" placeholder="https://...?aim=1&nameB=Tower&latB=33.5138&lngB=36.2765"></textarea>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn primary" id="btnParsePaste" data-i18n="parseBtn">تحليل وفتح التوجيه</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span data-i18n="addJobTitle">إضافة مهمة برج يدوياً</span></div>
+        <div class="field"><label data-i18n="nameBLbl">اسم البرج الهدف (B)</label><input id="fNameB" type="text" placeholder="برج القلعة" /></div>
+        <div class="row-2">
+          <div class="field"><label data-i18n="coordsBLbl">إحداثيات الهدف (lat, lng)</label><input id="fCoordsB" type="text" dir="ltr" placeholder="33.5138, 36.2765" /></div>
+          <div class="field"><label data-i18n="heightBLbl">ارتفاع البرج (م)</label><input id="fHeightB" type="number" value="20" /></div>
+        </div>
+        <div class="row-2">
+          <div class="field"><label data-i18n="coordsALbl">نقطة A (اختياري — وإلا GPS)</label><input id="fCoordsA" type="text" dir="ltr" placeholder="33.5200, 36.2900" /></div>
+          <div class="field"><label data-i18n="heightALbl">ارتفاع نقطة A (م)</label><input id="fHeightA" type="number" value="12" /></div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn primary" id="btnAddJob" data-i18n="saveJobBtn">حفظ المهمة وفتحها</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span data-i18n="jobsListTitle">مهام التوجيه المحفوظة محلياً</span>
+          <span class="num badge" id="jobsCount">0</span>
+        </div>
+        <div id="jobsList" style="display:flex;flex-direction:column;gap:8px"></div>
+        <div class="btn-row" style="margin-top:10px">
+          <button type="button" class="btn" id="btnExportJobs" data-i18n="exportBtn">تصدير ملف JSON</button>
+          <label class="btn" style="cursor:pointer">
+            <span data-i18n="importBtn">استيراد ملف JSON</span>
+            <input type="file" id="fileImportJobs" accept=".json" style="display:none" />
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: QUICK RF CHECK & INSTALL -->
+    <section id="tab-rf" class="tab-panel">
+      <div class="card">
+        <div class="card-title"><span data-i18n="rfTitle">حاسبة RF سريعة للرابط النشط</span></div>
+        <div class="row-2">
+          <div class="field"><label data-i18n="freqLbl">التردد (GHz)</label>
+            <select id="selFreq">
+              <option value="2.4">2.4 GHz</option>
+              <option value="5.0">5.0 GHz</option>
+              <option value="5.5">5.5 GHz</option>
+              <option value="5.8" selected>5.8 GHz</option>
+              <option value="6.0">6.0 GHz</option>
+              <option value="11">11 GHz</option>
+              <option value="24">24 GHz</option>
+              <option value="60">60 GHz</option>
+            </select>
+          </div>
+          <div class="field"><label data-i18n="rfDistLbl">المسافة (كم)</label><input type="number" step="0.1" id="inpRfDist" value="2.5" /></div>
+        </div>
+        <div class="grid-4" style="grid-template-columns:repeat(3,1fr)">
+          <div class="kpi"><div class="kpi-lbl">FSPL</div><div class="kpi-val num" id="rfFspl">—</div></div>
+          <div class="kpi"><div class="kpi-lbl" data-i18n="fresnelLbl">نصف فرينل</div><div class="kpi-val num" id="rfFresnel">—</div></div>
+          <div class="kpi"><div class="kpi-lbl" data-i18n="clearLbl">خلوص 60%</div><div class="kpi-val num" id="rfClear">—</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span data-i18n="appInfoTitle">تثبيت التطبيق على الجوال</span></div>
+        <p style="font-size:12px;color:var(--mut);margin:0 0 10px" data-i18n="appInfoDesc">
+          يعمل هذا التطبيق بشكل مستقل تماماً على الأندرويد بدون الحاجة للاتصال بسيرفر الأوبنتو أو أي تسجيل دخول. بعد فتحه مرة واحدة يعمل بالكامل بدون إنترنت.
+        </p>
+        <div class="btn-row">
+          <button type="button" class="btn primary" id="btnInstallCard" data-i18n="installGuideBtn">تثبيت على الشاشة الرئيسية</button>
+        </div>
+        <div class="footer-brand">wifi outdoor • <span data-i18n="founderLbl">المهندس ملهم زيتون</span></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button type="button" class="nav-btn active" data-tab="aim">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="2.5"/></svg>
+      <span data-i18n="navAim">التوجيه AR</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="jobs">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5h11M9 12h11M9 19h11"/><circle cx="4.5" cy="5" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="19" r="1"/></svg>
+      <span data-i18n="navJobs">المهام والإحداثيات</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="rf">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h3l2-6 4 12 3-8 2 2h6"/></svg>
+      <span data-i18n="navRf">فحص RF والتثبيت</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+  <div id="confirmModal" class="modal-bg">
+    <div class="modal">
+      <h3 id="confirmTitle">تأكيد</h3>
+      <p id="confirmText"></p>
+      <div class="btn-row">
+        <button type="button" class="btn danger" id="btnConfirmYes" data-i18n="confirmYes">حذف</button>
+        <button type="button" class="btn" id="btnConfirmNo" data-i18n="confirmNo">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="installGuideModal" class="modal-bg">
+    <div class="modal">
+      <h3 data-i18n="installModalTitle">طريقة التثبيت على الجوال</h3>
+      <p id="installModalText" style="white-space:pre-line"></p>
+      <div class="btn-row">
+        <button type="button" class="btn primary" id="btnCloseInstallModal" data-i18n="closeBtn">حسناً</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORE_KEY = 'wos_field_jobs_v1';
+      const PREF_KEY = 'wos_field_prefs_v1';
+      const DEG = Math.PI / 180;
+      const RAD = 180 / Math.PI;
+      const R_EARTH = 6371000;
+
+      const I18N = {
+        ar: {
+          appTitle: 'فني wifi outdoor', appSub: 'التوجيه الميداني المستقل • المهندس ملهم زيتون',
+          offlineMsg: 'وضع بدون إنترنت — التطبيق يعمل محلياً بالكامل من ذاكرة الجهاز.',
+          installTxt: 'ثبّت تطبيق الفني على الأندرويد ليعمل بدون إنترنت', installBtn: 'تثبيت',
+          targetTower: 'البرج الهدف (B)', originTower: 'نقطة الوقوف / البرج (A)',
+          distLbl: 'المسافة', magLbl: 'اتجاه مغناطيسي', trueLbl: 'اتجاه جغرافي', tiltLbl: 'الميلان Tilt',
+          sensorsBtn: 'تفعيل البوصلة', sensorsOn: 'البوصلة فعّالة', camBtn: 'تشغيل الكاميرا', camOff: 'وضع الرادار',
+          gpsBtn: 'GPS موقعي', audioBtn: 'صوت القفل', audioOn: 'الصوت فعّال', swapBtn: 'تبديل A/B',
+          calTitle: 'معايرة يدوية سريعة (إذا غاب الحساس)', hdgSlider: 'اتجاه الجوال', pitchSlider: 'زاوية الميلان',
+          declLbl: 'الانحراف المغناطيسي (°)', rssiLbl: 'إشارة القياس (RSSI dBm)', noteLbl: 'ملاحظة الفني',
+          doneBtn: 'حفظ وإنجاز المهمة', reportWaBtn: 'تقرير واتساب للمهندس',
+          pasteTitle: 'استيراد رابط أو إحداثيات من المهندس',
+          pasteLbl: 'الصق رابط التوجيه (?aim=1...) أو رسالة واتساب أو إحداثيات (33.5138, 36.2765)',
+          parseBtn: 'تحليل وفتح التوجيه', addJobTitle: 'إضافة مهمة برج يدوياً',
+          nameBLbl: 'اسم البرج الهدف (B)', coordsBLbl: 'إحداثيات الهدف (lat, lng)', heightBLbl: 'ارتفاع البرج (م)',
+          coordsALbl: 'نقطة A (اختياري — وإلا GPS)', heightALbl: 'ارتفاع نقطة A (م)', saveJobBtn: 'حفظ المهمة وفتحها',
+          jobsListTitle: 'مهام التوجيه المحفوظة محلياً', exportBtn: 'تصدير ملف JSON', importBtn: 'استيراد ملف JSON',
+          rfTitle: 'حاسبة RF سريعة للرابط النشط', freqLbl: 'التردد (GHz)', rfDistLbl: 'المسافة (كم)',
+          fresnelLbl: 'نصف فرينل', clearLbl: 'خلوص 60%',
+          appInfoTitle: 'تثبيت التطبيق على الجوال',
+          appInfoDesc: 'يعمل هذا التطبيق بشكل مستقل تماماً على الأندرويد بدون الحاجة للاتصال بسيرفر الأوبنتو أو أي تسجيل دخول. بعد فتحه مرة واحدة يعمل بالكامل بدون إنترنت.',
+          installGuideBtn: 'تثبيت على الشاشة الرئيسية', founderLbl: 'المهندس ملهم زيتون',
+          navAim: 'التوجيه AR', navJobs: 'المهام والإحداثيات', navRf: 'فحص RF والتثبيت',
+          confirmYes: 'حذف', confirmNo: 'إلغاء', closeBtn: 'حسناً',
+          installModalTitle: 'طريقة التثبيت على الجوال',
+          locked: 'قفل الهدف ✓', turnLeft: '↩ لف يسار', turnRight: '↪ لف يمين',
+          tiltUp: '↑ ارفع', tiltDown: '↓ اخفض', emptyJobs: 'لا توجد مهام محفوظة بعد — الصق رابطاً أو إحداثيات أعلاه.',
+          openBtn: 'توجيه', delBtn: 'حذف', doneBadge: 'منجز', pendBadge: 'قيد التنفيذ',
+          noTarget: 'لم يُحدد برج هدف — أضف أو الصق الإحداثيات من تبويب المهام.',
+        },
+        en: {
+          appTitle: 'wifi outdoor Field', appSub: 'Standalone Tech Aiming • Eng.Molham.Zayton',
+          offlineMsg: 'Offline mode — running locally from device cache.',
+          installTxt: 'Install Field Tech app on Android for offline use', installBtn: 'Install',
+          targetTower: 'Target Tower (B)', originTower: 'Origin / Your Site (A)',
+          distLbl: 'Distance', magLbl: 'Mag Bearing', trueLbl: 'True Bearing', tiltLbl: 'Tilt Angle',
+          sensorsBtn: 'Enable Compass', sensorsOn: 'Compass Active', camBtn: 'Start Camera', camOff: 'Radar Mode',
+          gpsBtn: 'Use My GPS', audioBtn: 'Lock Tone', audioOn: 'Tone Active', swapBtn: 'Swap A/B',
+          calTitle: 'Manual Calibration (if sensors unavailable)', hdgSlider: 'Phone Heading', pitchSlider: 'Tilt Angle',
+          declLbl: 'Mag Declination (°)', rssiLbl: 'Measured RSSI (dBm)', noteLbl: 'Field Note',
+          doneBtn: 'Save & Mark Done', reportWaBtn: 'WhatsApp Report',
+          pasteTitle: 'Import Link or Coordinates',
+          pasteLbl: 'Paste aiming URL (?aim=1...), WhatsApp text, or coordinates (33.5138, 36.2765)',
+          parseBtn: 'Parse & Open Aiming', addJobTitle: 'Add Tower Job Manually',
+          nameBLbl: 'Target Tower Name (B)', coordsBLbl: 'Target Coords (lat, lng)', heightBLbl: 'Tower Height (m)',
+          coordsALbl: 'Site A (optional — else GPS)', heightALbl: 'Site A Height (m)', saveJobBtn: 'Save & Aim',
+          jobsListTitle: 'Saved Local Jobs', exportBtn: 'Export JSON', importBtn: 'Import JSON',
+          rfTitle: 'Quick RF Link Calculator', freqLbl: 'Frequency (GHz)', rfDistLbl: 'Distance (km)',
+          fresnelLbl: '1st Fresnel', clearLbl: '60% Clear',
+          appInfoTitle: 'Install on Mobile',
+          appInfoDesc: 'Runs independently on Android with zero connection to the Ubuntu server and no login required. Works fully offline after first visit.',
+          installGuideBtn: 'Install to Home Screen', founderLbl: 'Eng.Molham.Zayton',
+          navAim: 'AR Aiming', navJobs: 'Jobs & Coords', navRf: 'RF & Install',
+          confirmYes: 'Delete', confirmNo: 'Cancel', closeBtn: 'OK',
+          installModalTitle: 'How to Install',
+          locked: 'TARGET LOCKED ✓', turnLeft: '↩ Turn Left', turnRight: '↪ Turn Right',
+          tiltUp: '↑ Tilt Up', tiltDown: '↓ Tilt Down', emptyJobs: 'No saved jobs yet — paste a link or coords above.',
+          openBtn: 'Aim', delBtn: 'Delete', doneBadge: 'Done', pendBadge: 'Pending',
+          noTarget: 'No target set — paste or add coordinates in Jobs tab.',
+        },
+      };
+
+      const prefs = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
+      let lang = prefs.lang === 'en' ? 'en' : 'ar';
+      let theme = prefs.theme === 'light' ? 'light' : 'dark';
+      let jobs = [];
+      try { jobs = JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); } catch { jobs = []; }
+      let activeJob = null;
+      let gpsOrigin = null;
+      let gpsWatchId = null;
+      let camStream = null;
+      let sensorOn = false;
+      let heading = 0;
+      let pitch = 0;
+      let audioOn = false;
+      let audioTimer = null;
+      let audioCtx = null;
+      let wasLocked = false;
+      let deferredPrompt = null;
+      let pendingConfirmFn = null;
+
+      const $ = (id) => document.getElementById(id);
+      const tr = (k) => (I18N[lang] && I18N[lang][k]) || k;
+
+      function toast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => el.classList.remove('show'), 2600);
+      }
+
+      function savePrefs() {
+        localStorage.setItem(PREF_KEY, JSON.stringify({ lang, theme }));
+      }
+      function saveJobs() {
+        localStorage.setItem(STORE_KEY, JSON.stringify(jobs));
+      }
+
+      function applyThemeLang() {
+        document.documentElement.lang = lang;
+        document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+        document.documentElement.classList.toggle('light', theme === 'light');
+        $('btnLang').textContent = lang === 'ar' ? 'EN' : 'AR';
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const k = el.getAttribute('data-i18n');
+          if (k && I18N[lang][k]) el.textContent = I18N[lang][k];
+        });
+        $('btnSensors').textContent = sensorOn ? tr('sensorsOn') : tr('sensorsBtn');
+        $('btnCamera').textContent = camStream ? tr('camOff') : tr('camBtn');
+        $('btnAudio').textContent = audioOn ? tr('audioOn') : tr('audioBtn');
+        renderJobs();
+        updateAimUI();
+      }
+
+      function haversineM(a, b) {
+        const dLat = (b.lat - a.lat) * DEG;
+        const dLng = (b.lng - a.lng) * DEG;
+        const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * DEG) * Math.cos(b.lat * DEG) * Math.sin(dLng / 2) ** 2;
+        return 2 * R_EARTH * Math.asin(Math.min(1, Math.sqrt(h)));
+      }
+      function bearingDeg(a, b) {
+        const la1 = a.lat * DEG, la2 = b.lat * DEG, dLng = (b.lng - a.lng) * DEG;
+        const y = Math.sin(dLng) * Math.cos(la2);
+        const x = Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(dLng);
+        return ((Math.atan2(y, x) * RAD) + 360) % 360;
+      }
+      function wrap360(a) { return ((a % 360) + 360) % 360; }
+      function signedAngleDiff(target, current) {
+        return (((target - current) % 360) + 540) % 360 - 180;
+      }
+
+      function parsePair(str) {
+        const s = String(str || '').trim();
+        const m = s.match(/(-?\d{1,2}\.\d{3,})\s*[,;\s]\s*(-?\d{1,3}\.\d{3,})/);
+        if (m) {
+          const lat = parseFloat(m[1]), lng = parseFloat(m[2]);
+          if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) return { lat, lng };
+        }
+        const m2 = s.match(/(-?\d{1,2}(?:\.\d+)?)\s*[,;]\s*(-?\d{1,3}(?:\.\d+)?)/);
+        if (m2) {
+          const lat = parseFloat(m2[1]), lng = parseFloat(m2[2]);
+          if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) return { lat, lng };
+        }
+        return null;
+      }
+
+      function parseInputToJob(raw) {
+        const text = String(raw || '').trim();
+        if (!text) return null;
+        try {
+          const u = new URL(text.includes('://') ? text : 'https://x.local/' + text.replace(/^\?/, '?'));
+          const sp = u.searchParams;
+          const latB = parseFloat(sp.get('latB') || '');
+          const lngB = parseFloat(sp.get('lngB') || '');
+          if (Number.isFinite(latB) && Number.isFinite(lngB) && Math.abs(latB) <= 90 && Math.abs(lngB) <= 180) {
+            const latA = parseFloat(sp.get('latA') || '');
+            const lngA = parseFloat(sp.get('lngA') || '');
+            const hasA = Number.isFinite(latA) && Number.isFinite(lngA) && Math.abs(latA) <= 90 && Math.abs(lngA) <= 180;
+            return {
+              id: 'j_' + Date.now(),
+              nameB: sp.get('nameB') || 'Target Tower',
+              latB, lngB,
+              hB: Number.isFinite(Number(sp.get('hB'))) ? Number(sp.get('hB')) : 20,
+              elevB: Number.isFinite(Number(sp.get('elevB'))) ? Number(sp.get('elevB')) : 700,
+              nameA: hasA ? (sp.get('nameA') || 'Tower A') : '',
+              latA: hasA ? latA : null,
+              lngA: hasA ? lngA : null,
+              hA: Number.isFinite(Number(sp.get('hA'))) ? Number(sp.get('hA')) : 12,
+              elevA: Number.isFinite(Number(sp.get('elevA'))) ? Number(sp.get('elevA')) : 700,
+              decl: Number.isFinite(Number(sp.get('decl'))) ? Number(sp.get('decl')) : 5.2,
+              done: false, rssi: '', note: '', createdAt: new Date().toISOString(),
+            };
+          }
+        } catch { /* fall back to raw coord match */ }
+        const matches = [...text.matchAll(/(-?\d{1,2}\.\d{3,})\s*[,;\s]\s*(-?\d{1,3}\.\d{3,})/g)];
+        if (matches.length >= 1) {
+          const b = { lat: parseFloat(matches[matches.length - 1][1]), lng: parseFloat(matches[matches.length - 1][2]) };
+          const a = matches.length >= 2 ? { lat: parseFloat(matches[0][1]), lng: parseFloat(matches[0][2]) } : null;
+          const labelMatch = text.match(/["«]([^"»]{2,40})["»]/);
+          return {
+            id: 'j_' + Date.now(),
+            nameB: labelMatch ? labelMatch[1] : (lang === 'ar' ? 'برج مستورد' : 'Imported Tower'),
+            latB: b.lat, lngB: b.lng, hB: 20, elevB: 700,
+            nameA: a ? 'Site A' : '', latA: a ? a.lat : null, lngA: a ? a.lng : null, hA: 12, elevA: 700,
+            decl: Number($('inpDecl').value) || 5.2,
+            done: false, rssi: '', note: '', createdAt: new Date().toISOString(),
+          };
+        }
+        return null;
+      }
+
+      function getOrigin() {
+        if (activeJob && activeJob.latA != null && activeJob.lngA != null) {
+          return { name: activeJob.nameA || 'Site A', lat: activeJob.latA, lng: activeJob.lngA, h: activeJob.hA || 12, elev: activeJob.elevA || 700 };
+        }
+        if (gpsOrigin) {
+          return { name: 'GPS', lat: gpsOrigin.lat, lng: gpsOrigin.lng, h: 2, elev: gpsOrigin.elev != null ? gpsOrigin.elev : 700 };
+        }
+        return null;
+      }
+
+      function computeAim() {
+        if (!activeJob) return null;
+        const a = getOrigin();
+        const b = { lat: activeJob.latB, lng: activeJob.lngB, h: activeJob.hB || 20, elev: activeJob.elevB || 700 };
+        if (!a) return { noOrigin: true, b };
+        const distM = haversineM(a, b);
+        const trueBearing = bearingDeg(a, b);
+        const decl = Number($('inpDecl').value) || activeJob.decl || 5.2;
+        const magBearing = wrap360(trueBearing - decl);
+        const earthDrop = (distM * distM) / (2 * 4 / 3 * R_EARTH);
+        const dH = (b.elev + b.h) - (a.elev + a.h) - earthDrop;
+        const targetPitch = distM > 0 ? Math.atan2(dH, distM) * RAD : 0;
+        const signedAz = signedAngleDiff(magBearing, heading);
+        const diffAz = Math.abs(signedAz);
+        const diffPitch = targetPitch - pitch;
+        const locked = diffAz <= 3 && Math.abs(diffPitch) <= 3;
+        return { distM, trueBearing, magBearing, targetPitch, signedAz, diffAz, diffPitch, locked, a, b };
+      }
+
+      function updateAimUI() {
+        const res = computeAim();
+        $('hudHeading').textContent = `HDG ${heading.toFixed(1)}° | TILT ${pitch.toFixed(1)}°`;
+        $('needlePhone').style.transform = `rotate(${heading}deg)`;
+
+        if (!activeJob) {
+          $('lblTarget').textContent = '—';
+          $('lblOrigin').textContent = gpsOrigin ? 'GPS ✓' : 'GPS';
+          $('kpiDist').textContent = '—'; $('kpiMag').textContent = '—'; $('kpiTrue').textContent = '—'; $('kpiTilt').textContent = '—';
+          $('hudLock').textContent = 'READY'; $('hudLock').className = 'hud-chip';
+          $('guideArrow').textContent = tr('noTarget'); $('guideArrow').className = 'guide-arrow';
+          $('reticle').classList.remove('locked'); $('targetDot').classList.remove('locked');
+          $('btnReportWa').href = '#';
+          return;
+        }
+
+        $('lblTarget').textContent = activeJob.nameB;
+        $('lblOrigin').textContent = res.noOrigin ? 'GPS (press GPS)' : (res.a.name || 'Site A');
+
+        if (res.noOrigin) {
+          $('kpiDist').textContent = '—'; $('kpiMag').textContent = '—'; $('kpiTrue').textContent = '—'; $('kpiTilt').textContent = '—';
+          $('guideArrow').textContent = lang === 'ar' ? 'اضغط GPS لتحديد موقعك الحالي' : 'Tap GPS to use current location';
+          return;
+        }
+
+        const km = res.distM / 1000;
+        $('kpiDist').textContent = res.distM >= 1000 ? `${km.toFixed(2)} km` : `${Math.round(res.distM)} m`;
+        $('kpiMag').textContent = `${res.magBearing.toFixed(1)}°`;
+        $('kpiTrue').textContent = `${res.trueBearing.toFixed(1)}°`;
+        $('kpiTilt').textContent = `${res.targetPitch >= 0 ? '+' : ''}${res.targetPitch.toFixed(1)}°`;
+        $('inpRfDist').value = Math.max(0.1, km).toFixed(2);
+        updateRfCalc();
+
+        $('needleTarget').style.transform = `rotate(${res.magBearing}deg)`;
+        const x = Math.max(-44, Math.min(44, (res.signedAz / 35) * 44));
+        const y = Math.max(-40, Math.min(40, -(res.diffPitch / 22) * 40));
+        $('targetDot').style.left = `${50 + x}%`;
+        $('targetDot').style.top = `${50 + y}%`;
+
+        $('reticle').classList.toggle('locked', res.locked);
+        $('targetDot').classList.toggle('locked', res.locked);
+        $('hudLock').className = res.locked ? 'hud-chip ok' : 'hud-chip';
+        $('hudLock').textContent = res.locked ? tr('locked') : `Δ ${res.diffAz.toFixed(1)}°`;
+
+        if (res.locked) {
+          $('guideArrow').className = 'guide-arrow locked';
+          $('guideArrow').textContent = tr('locked');
+          if (!wasLocked && sensorOn && navigator.vibrate) navigator.vibrate(45);
+        } else {
+          $('guideArrow').className = 'guide-arrow';
+          const parts = [];
+          if (Math.abs(res.signedAz) > 3) parts.push(`${res.signedAz < 0 ? tr('turnLeft') : tr('turnRight')} ${res.diffAz.toFixed(0)}°`);
+          if (Math.abs(res.diffPitch) > 3) parts.push(`${res.diffPitch > 0 ? tr('tiltUp') : tr('tiltDown')} ${Math.abs(res.diffPitch).toFixed(0)}°`);
+          $('guideArrow').textContent = parts.join(' • ');
+        }
+        wasLocked = res.locked;
+
+        const rssiVal = $('inpRssi').value.trim();
+        const noteVal = $('inpFieldNote').value.trim();
+        const report = lang === 'ar'
+          ? `تقرير توجيه برج: ${activeJob.nameB}\nالإحداثيات: ${activeJob.latB.toFixed(6)}, ${activeJob.lngB.toFixed(6)}\nالمسافة: ${$('kpiDist').textContent}\nالاتجاه المغناطيسي: ${res.magBearing.toFixed(1)}°\nالميلان: ${res.targetPitch.toFixed(1)}°${rssiVal ? `\nRSSI: ${rssiVal} dBm` : ''}${noteVal ? `\nملاحظة: ${noteVal}` : ''}`
+          : `Tower Aiming Report: ${activeJob.nameB}\nCoords: ${activeJob.latB.toFixed(6)}, ${activeJob.lngB.toFixed(6)}\nDistance: ${$('kpiDist').textContent}\nMag Bearing: ${res.magBearing.toFixed(1)}°\nTilt: ${res.targetPitch.toFixed(1)}°${rssiVal ? `\nRSSI: ${rssiVal} dBm` : ''}${noteVal ? `\nNote: ${noteVal}` : ''}`;
+        $('btnReportWa').href = `https://wa.me/?text=${encodeURIComponent(report)}`;
+      }
+
+      function updateRfCalc() {
+        const f = parseFloat($('selFreq').value) || 5.8;
+        const dKm = Math.max(0.05, parseFloat($('inpRfDist').value) || 1);
+        const fspl = 92.45 + 20 * Math.log10(dKm) + 20 * Math.log10(f);
+        const fresnel = 8.656 * Math.sqrt(dKm / f);
+        $('rfFspl').textContent = `${fspl.toFixed(1)} dB`;
+        $('rfFresnel').textContent = `${fresnel.toFixed(1)} m`;
+        $('rfClear').textContent = `${(fresnel * 0.6).toFixed(1)} m`;
+      }
+
+      function setActiveJob(job) {
+        activeJob = job;
+        if (job) {
+          $('inpDecl').value = job.decl ?? 5.2;
+          $('inpRssi').value = job.rssi || '';
+          $('inpFieldNote').value = job.note || '';
+        }
+        updateAimUI();
+      }
+
+      function switchTab(tab) {
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+        document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
+        $(`tab-${tab}`).classList.add('active');
+        document.querySelector(`.nav-btn[data-tab="${tab}"]`).classList.add('active');
+      }
+
+      function openConfirm(text, onYes) {
+        $('confirmText').textContent = text;
+        pendingConfirmFn = onYes;
+        $('confirmModal').classList.add('open');
+      }
+
+      function renderJobs() {
+        $('jobsCount').textContent = String(jobs.length);
+        const list = $('jobsList');
+        list.textContent = '';
+        if (jobs.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty';
+          empty.textContent = tr('emptyJobs');
+          list.appendChild(empty);
+          return;
+        }
+        jobs.forEach((j) => {
+          const item = document.createElement('div');
+          item.className = 'job-item' + (j.done ? ' done' : '');
+
+          const head = document.createElement('div');
+          head.className = 'job-head';
+          const info = document.createElement('div');
+          const name = document.createElement('div');
+          name.className = 'job-name';
+          name.textContent = j.nameB;
+          const meta = document.createElement('div');
+          meta.className = 'job-meta num';
+          meta.textContent = `${Number(j.latB).toFixed(5)}, ${Number(j.lngB).toFixed(5)}${j.rssi ? ` • RSSI ${j.rssi} dBm` : ''}`;
+          info.appendChild(name);
+          info.appendChild(meta);
+
+          const badge = document.createElement('span');
+          badge.className = 'badge' + (j.done ? ' ok' : '');
+          badge.textContent = j.done ? tr('doneBadge') : tr('pendBadge');
+          head.appendChild(info);
+          head.appendChild(badge);
+          item.appendChild(head);
+
+          if (j.note) {
+            const noteEl = document.createElement('div');
+            noteEl.className = 'job-meta';
+            noteEl.textContent = j.note;
+            item.appendChild(noteEl);
+          }
+
+          const actions = document.createElement('div');
+          actions.className = 'btn-row';
+          const btnOpen = document.createElement('button');
+          btnOpen.type = 'button'; btnOpen.className = 'btn primary'; btnOpen.textContent = tr('openBtn');
+          btnOpen.onclick = () => { setActiveJob(j); switchTab('aim'); };
+
+          const btnDel = document.createElement('button');
+          btnDel.type = 'button'; btnDel.className = 'btn danger'; btnDel.style.flex = '0 0 auto'; btnDel.textContent = tr('delBtn');
+          btnDel.onclick = () => openConfirm(
+            lang === 'ar' ? `هل تريد حذف مهمة "${j.nameB}" نهائياً؟` : `Delete job "${j.nameB}"?`,
+            () => {
+              jobs = jobs.filter((x) => x.id !== j.id);
+              if (activeJob && activeJob.id === j.id) activeJob = jobs[0] || null;
+              saveJobs(); renderJobs(); updateAimUI();
+              toast(lang === 'ar' ? 'تم حذف المهمة' : 'Job deleted');
+            }
+          );
+
+          actions.appendChild(btnOpen);
+          actions.appendChild(btnDel);
+          item.appendChild(actions);
+          list.appendChild(item);
+        });
+      }
+
+      // Orientation & Sensors
+      function handleOrient(ev) {
+        let hdg = null;
+        if (typeof ev.webkitCompassHeading === 'number' && Number.isFinite(ev.webkitCompassHeading)) {
+          hdg = ev.webkitCompassHeading;
+        } else if (ev.alpha != null) {
+          hdg = wrap360(360 - ev.alpha);
+        }
+        if (hdg != null) {
+          heading = hdg;
+          $('rngHeading').value = String(hdg.toFixed(1));
+          $('lblHdgSlider').textContent = `${hdg.toFixed(1)}°`;
+        }
+        if (typeof ev.beta === 'number' && Number.isFinite(ev.beta)) {
+          const p = Math.max(-30, Math.min(30, ev.beta - 90));
+          pitch = p;
+          $('rngPitch').value = String(p.toFixed(1));
+          $('lblPitchSlider').textContent = `${p.toFixed(1)}°`;
+        }
+        updateAimUI();
+      }
+
+      async function toggleSensors() {
+        if (sensorOn) {
+          window.removeEventListener('deviceorientationabsolute', handleOrient);
+          window.removeEventListener('deviceorientation', handleOrient);
+          sensorOn = false;
+          $('btnSensors').classList.remove('active-toggle');
+          $('btnSensors').textContent = tr('sensorsBtn');
+          return;
+        }
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          try {
+            const p = await DeviceOrientationEvent.requestPermission();
+            if (p !== 'granted') return toast(lang === 'ar' ? 'تم رفض إذن البوصلة' : 'Compass permission denied');
+          } catch { return toast(lang === 'ar' ? 'تعذّر تفعيل البوصلة' : 'Compass unavailable'); }
+        }
+        window.addEventListener('deviceorientationabsolute', handleOrient);
+        window.addEventListener('deviceorientation', handleOrient);
+        sensorOn = true;
+        $('btnSensors').classList.add('active-toggle');
+        $('btnSensors').textContent = tr('sensorsOn');
+        toast(lang === 'ar' ? 'تم تفعيل البوصلة والحساسات' : 'Compass active');
+      }
+
+      async function toggleCamera() {
+        if (camStream) {
+          camStream.getTracks().forEach((t) => t.stop());
+          camStream = null;
+          $('camVideo').srcObject = null;
+          $('viewport').classList.add('radar-mode');
+          $('btnCamera').classList.remove('active-toggle');
+          $('btnCamera').textContent = tr('camBtn');
+          return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          return toast(lang === 'ar' ? 'الكاميرا تتطلب HTTPS — استخدم وضع الرادار' : 'Camera requires HTTPS — use Radar mode');
+        }
+        try {
+          camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+          $('camVideo').srcObject = camStream;
+          $('viewport').classList.remove('radar-mode');
+          $('btnCamera').classList.add('active-toggle');
+          $('btnCamera').textContent = tr('camOff');
+        } catch {
+          toast(lang === 'ar' ? 'تعذّر فتح الكاميرا — تأكد من الصلاحية وHTTPS' : 'Camera unavailable — check permission & HTTPS');
+        }
+      }
+
+      function startGps() {
+        if (!navigator.geolocation) return toast(lang === 'ar' ? 'GPS غير مدعوم' : 'GPS unsupported');
+        if (gpsWatchId != null) navigator.geolocation.clearWatch(gpsWatchId);
+        $('gpsStatus').textContent = lang === 'ar' ? 'جارٍ تحديد موقع GPS...' : 'Acquiring GPS...';
+        gpsWatchId = navigator.geolocation.watchPosition(
+          (pos) => {
+            gpsOrigin = {
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude,
+              accuracy: Math.round(pos.coords.accuracy || 0),
+              elev: typeof pos.coords.altitude === 'number' ? Math.round(pos.coords.altitude) : null,
+            };
+            if (activeJob && activeJob.latA != null && activeJob.lngA != null) {
+              // Keep explicit Tower A only if user didn't request override; allow switching by clearing
+            }
+            $('gpsStatus').textContent = `GPS: ${gpsOrigin.lat.toFixed(5)}, ${gpsOrigin.lng.toFixed(5)} ±${gpsOrigin.accuracy}m`;
+            updateAimUI();
+          },
+          () => {
+            $('gpsStatus').textContent = lang === 'ar' ? 'تعذّر قراءة GPS — فعّل الموقع وHTTPS' : 'GPS error — enable location & HTTPS';
+          },
+          { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 }
+        );
+      }
+
+      function toggleAudio() {
+        audioOn = !audioOn;
+        $('btnAudio').classList.toggle('active-toggle', audioOn);
+        $('btnAudio').textContent = audioOn ? tr('audioOn') : tr('audioBtn');
+        if (audioTimer) { clearInterval(audioTimer); audioTimer = null; }
+        if (!audioOn) return;
+        audioTimer = setInterval(() => {
+          const res = computeAim();
+          if (!res || res.noOrigin) return;
+          try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            if (!audioCtx) audioCtx = new Ctx();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            const err = res.diffAz + Math.abs(res.diffPitch) * 2;
+            osc.frequency.value = res.locked ? 980 : Math.max(320, Math.min(880, 880 - err * 8));
+            gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (res.locked ? 0.14 : 0.08));
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + (res.locked ? 0.15 : 0.09));
+          } catch { /* ignore */ }
+        }, 420);
+      }
+
+      // Wire events
+      document.querySelectorAll('.nav-btn').forEach((b) => b.addEventListener('click', () => switchTab(b.getAttribute('data-tab'))));
+      $('btnLang').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; savePrefs(); applyThemeLang(); };
+      $('btnTheme').onclick = () => { theme = theme === 'dark' ? 'light' : 'dark'; savePrefs(); applyThemeLang(); };
+      $('btnSensors').onclick = toggleSensors;
+      $('btnCamera').onclick = toggleCamera;
+      $('btnGps').onclick = () => {
+        if (activeJob && activeJob.latA != null) { activeJob.latA = null; activeJob.lngA = null; activeJob.nameA = ''; }
+        startGps();
+      };
+      $('btnAudio').onclick = toggleAudio;
+      $('btnSwap').onclick = () => {
+        if (!activeJob) return;
+        const orig = getOrigin();
+        if (!orig) return toast(lang === 'ar' ? 'لا توجد نقطة A للتبديل' : 'No Site A to swap');
+        const tmp = { name: activeJob.nameB, lat: activeJob.latB, lng: activeJob.lngB, h: activeJob.hB, elev: activeJob.elevB };
+        activeJob.nameB = orig.name; activeJob.latB = orig.lat; activeJob.lngB = orig.lng; activeJob.hB = orig.h; activeJob.elevB = orig.elev;
+        activeJob.nameA = tmp.name; activeJob.latA = tmp.lat; activeJob.lngA = tmp.lng; activeJob.hA = tmp.h; activeJob.elevA = tmp.elev;
+        updateAimUI();
+      };
+      $('rngHeading').oninput = (e) => { heading = parseFloat(e.target.value) || 0; $('lblHdgSlider').textContent = `${heading.toFixed(1)}°`; updateAimUI(); };
+      $('rngPitch').oninput = (e) => { pitch = parseFloat(e.target.value) || 0; $('lblPitchSlider').textContent = `${pitch.toFixed(1)}°`; updateAimUI(); };
+      $('inpDecl').oninput = updateAimUI;
+      $('inpRssi').oninput = updateAimUI;
+      $('inpFieldNote').oninput = updateAimUI;
+      $('selFreq').onchange = updateRfCalc;
+      $('inpRfDist').oninput = updateRfCalc;
+
+      $('btnCompleteJob').onclick = () => {
+        if (!activeJob) return toast(tr('noTarget'));
+        activeJob.done = true;
+        activeJob.rssi = $('inpRssi').value.trim();
+        activeJob.note = $('inpFieldNote').value.trim();
+        const idx = jobs.findIndex((x) => x.id === activeJob.id);
+        if (idx >= 0) jobs[idx] = activeJob;
+        else jobs.unshift(activeJob);
+        saveJobs(); renderJobs();
+        toast(lang === 'ar' ? 'تم حفظ وإنجاز المهمة ✓' : 'Job saved & marked done ✓');
+      };
+
+      $('btnParsePaste').onclick = () => {
+        const j = parseInputToJob($('inpPaste').value);
+        if (!j) return toast(lang === 'ar' ? 'لم يُعثر على إحداثيات صالحة' : 'No valid coordinates found');
+        jobs.unshift(j); saveJobs(); setActiveJob(j); renderJobs(); switchTab('aim');
+        $('inpPaste').value = '';
+        if (j.latA == null) startGps();
+        toast(lang === 'ar' ? 'تم فتح مهمة التوجيه' : 'Aiming job loaded');
+      };
+
+      $('btnAddJob').onclick = () => {
+        const nameB = $('fNameB').value.trim() || (lang === 'ar' ? 'برج جديد' : 'New Tower');
+        const b = parsePair($('fCoordsB').value);
+        if (!b) return toast(lang === 'ar' ? 'أدخل إحداثيات الهدف بشكل صحيح (33.5138, 36.2765)' : 'Enter valid target coordinates');
+        const a = parsePair($('fCoordsA').value);
+        const j = {
+          id: 'j_' + Date.now(), nameB, latB: b.lat, lngB: b.lng,
+          hB: Number($('fHeightB').value) || 20, elevB: 700,
+          nameA: a ? 'Site A' : '', latA: a ? a.lat : null, lngA: a ? a.lng : null,
+          hA: Number($('fHeightA').value) || 12, elevA: 700,
+          decl: Number($('inpDecl').value) || 5.2,
+          done: false, rssi: '', note: '', createdAt: new Date().toISOString(),
+        };
+        jobs.unshift(j); saveJobs(); setActiveJob(j); renderJobs(); switchTab('aim');
+        $('fNameB').value = ''; $('fCoordsB').value = ''; $('fCoordsA').value = '';
+        if (!a) startGps();
+        toast(lang === 'ar' ? 'تمت إضافة المهمة' : 'Job added');
+      };
+
+      $('btnExportJobs').onclick = () => {
+        const blob = new Blob([JSON.stringify(jobs, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'wos-field-jobs.json'; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      };
+      $('fileImportJobs').onchange = (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        f.text().then((txt) => {
+          const arr = JSON.parse(txt);
+          if (!Array.isArray(arr)) throw new Error('bad');
+          const valid = arr.filter((x) => x && Number.isFinite(Number(x.latB)) && Number.isFinite(Number(x.lngB)));
+          jobs = [...valid, ...jobs];
+          saveJobs(); renderJobs();
+          if (valid[0]) setActiveJob(valid[0]);
+          toast(lang === 'ar' ? `تم استيراد ${valid.length} مهمة` : `Imported ${valid.length} jobs`);
+        }).catch(() => toast(lang === 'ar' ? 'ملف JSON غير صالح' : 'Invalid JSON file'));
+        e.target.value = '';
+      };
+
+      $('btnConfirmYes').onclick = () => {
+        const fn = pendingConfirmFn; pendingConfirmFn = null;
+        $('confirmModal').classList.remove('open');
+        if (fn) fn();
+      };
+      $('btnConfirmNo').onclick = () => { pendingConfirmFn = null; $('confirmModal').classList.remove('open'); };
+      $('btnCloseInstallModal').onclick = () => $('installGuideModal').classList.remove('open');
+
+      // PWA Install Prompt
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (!isStandalone) $('installBanner').classList.remove('hidden');
+      });
+      async function triggerInstall() {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          const { outcome } = await deferredPrompt.userChoice;
+          if (outcome === 'accepted') $('installBanner').classList.add('hidden');
+          deferredPrompt = null;
+          return;
+        }
+        const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+        $('installModalText').textContent = isIOS
+          ? (lang === 'ar' ? '1. اضغط زر المشاركة (Share) في Safari.\n2. اختر «إضافة إلى الشاشة الرئيسية».' : '1. Tap Share in Safari.\n2. Tap "Add to Home Screen".')
+          : (lang === 'ar' ? '1. افتح قائمة المتصفح (⋮) في Chrome.\n2. اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».\n\nبعدها سيعمل كتطبيق أندرويد مستقل حتى بدون إنترنت.' : '1. Open Chrome menu (⋮).\n2. Tap "Install app" or "Add to Home screen".\n\nIt will then run standalone offline.');
+        $('installGuideModal').classList.add('open');
+      }
+      $('btnInstall').onclick = triggerInstall;
+      $('btnInstallCard').onclick = triggerInstall;
+
+      window.addEventListener('online', () => $('offlineBar').classList.remove('show'));
+      window.addEventListener('offline', () => $('offlineBar').classList.add('show'));
+      if (!navigator.onLine) $('offlineBar').classList.add('show');
+
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+
+      // Check incoming ?aim=1&... URL
+      if (window.location.search.includes('latB=')) {
+        const incoming = parseInputToJob(window.location.href);
+        if (incoming) {
+          const dup = jobs.find((x) => Math.abs(x.latB - incoming.latB) < 0.00001 && Math.abs(x.lngB - incoming.lngB) < 0.00001 && x.nameB === incoming.nameB);
+          if (!dup) { jobs.unshift(incoming); saveJobs(); }
+          setActiveJob(dup || incoming);
+          if (incoming.latA == null) startGps();
+        }
+      } else if (jobs.length > 0) {
+        setActiveJob(jobs[0]);
+      }
+
+      applyThemeLang();
+      updateRfCalc();
+    })();
+  </script>
+</body>
+</html>
